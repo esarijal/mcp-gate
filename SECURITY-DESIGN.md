@@ -4,7 +4,7 @@ Dokumen ini menjelaskan ancaman yang dipertimbangkan dan cara mcp-gate menangani
 Ini **bukan** pengganti pentest independen.
 
 ## Aset yang dilindungi
-- API key Buffer setiap akun (bisa memposting atas nama akun-akun tersebut).
+- API key Buffer dan Tebar setiap akun (bisa memposting atas nama akun-akun tersebut).
 - Kemampuan memposting, mengubah, dan menghapus postingan.
 - Ketersediaan gerbang (kuota gratis Cloudflare KV: 1.000 tulis/hari).
 
@@ -37,7 +37,7 @@ Ini **bukan** pengganti pentest independen.
 - **Tidak ada penulisan KV sebelum passphrase terverifikasi.** Halaman `/authorize` tidak menyimpan transaksi;
   permintaan divalidasi ulang dari URL setiap langkah.
 - Rate limit per IP (IPv6 per /64) untuk `/authorize` dan `/setup`.
-- Panggilan ke Buffer memakai timeout 20 detik dan tidak mengikuti redirect.
+- Panggilan ke Buffer dan Tebar memakai timeout 20 detik dan tidak mengikuti redirect.
 
 ### Halaman HTML
 - Semua data dari klien di-escape (anti-XSS).
@@ -51,6 +51,11 @@ Ini **bukan** pengganti pentest independen.
 - Hanya `POST` + `application/json`, batas body 64 KB (dihitung dari stream, bukan header), batas batch 10 pesan.
 - Setiap argumen tool divalidasi ketat (tipe, panjang, pola, enum, URL https tanpa kredensial, tanpa properti asing).
 - Query GraphQL konstan; data pengguna hanya lewat variabel (anti-injeksi). Tidak ada tool GraphQL bebas.
+- Tebar: path REST tetap di kode; ID dari pengguna divalidasi sebagai UUID lalu di-encode. Opsi per platform
+  divalidasi dengan daftar kunci tertutup. Nilai `workspace` dari pengguna tidak pernah dikirim mentah sebagai header:
+  yang dikirim di `Tebar-Profile` selalu UUID (langsung, atau hasil pencarian external_id/nama).
+- Tebar: membuat postingan wajib `scheduled_at` atau `publish_now: true` (tidak ada tayang langsung secara default),
+  dan setiap pembuatan memakai `Idempotency-Key` agar pengulangan tidak menggandakan postingan.
 - Pesan error tidak membocorkan detail internal atau API key.
 
 ### Rahasia & log
@@ -58,7 +63,8 @@ Ini **bukan** pengganti pentest independen.
 - Log invocation Workers dimatikan. Kode hanya mencatat teks tetap dan kode alasan, tidak pernah token, key, atau passphrase.
 
 ## Pengujian
-- `npm test`: 22 tes unit (validator, scope, Origin, batas body, kebocoran key, allowlist redirect, XSS escape, dll.).
+- `npm test`: 35 tes unit (validator, scope, Origin, batas body, kebocoran key, allowlist redirect, XSS escape,
+  header workspace Tebar, validasi opsi platform, pesan error Tebar, dll.).
 - `npm run test:e2e`: 23 skenario serangan terhadap Worker yang berjalan di runtime Cloudflare lokal
   (token palsu, kode dipakai ulang, PKCE dilewati, klien lain menukar kode, brute force, open redirect, scope escalation, dll.).
 - Review keamanan independen oleh agen terpisah; temuannya sudah diperbaiki dan diverifikasi ulang.
@@ -71,4 +77,5 @@ Ini **bukan** pengganti pentest independen.
   "Connect" sendiri. Klien tanpa Client Secret yang benar tetap tidak bisa menukar kode.
 - Rate limit Cloudflare bersifat perkiraan dan per lokasi. Pertahanan utama tetap passphrase yang panjang dan acak.
 - Pemegang passphrase memegang semua akun. Simpan di password manager.
-- Keamanan sisi Buffer berada di luar kendali sistem ini; rotasi API key bila curiga.
+- Keamanan sisi Buffer dan Tebar berada di luar kendali sistem ini; rotasi API key bila curiga.
+- Owner key Tebar menjangkau semua workspace di akunnya. Pakai profile key bila cakupan itu tidak diperlukan.

@@ -16,7 +16,10 @@ export interface Env {
   ALLOWED_REDIRECT_HOSTS?: string;
   /** "true" untuk mengaktifkan pendaftaran klien dinamis (DCR). Default mati. */
   ENABLE_DCR?: string;
-  /** Secret akun Buffer: BUFFER_KEY_<LABEL>, atau BUFFER_ACCOUNTS (JSON). */
+  /**
+   * Secret per layanan: BUFFER_KEY_<LABEL> atau BUFFER_ACCOUNTS (JSON),
+   * TEBAR_KEY_<LABEL> atau TEBAR_KEYS (JSON).
+   */
   [key: string]: unknown;
 }
 

@@ -1,11 +1,13 @@
 # mcp-gate
 
-Satu gerbang MCP untuk banyak akun. Satu konektor di Claude bisa menjangkau **beberapa akun Buffer sekaligus**
-(dan nantinya layanan lain), tanpa gonta-ganti login. Berjalan gratis di Cloudflare Workers dan dilindungi OAuth 2.1.
+Satu gerbang MCP untuk banyak akun. Satu konektor di Claude bisa menjangkau **beberapa akun Buffer** dan
+**beberapa akun serta workspace Tebar** sekaligus, tanpa gonta-ganti login. Berjalan gratis di Cloudflare Workers
+dan dilindungi OAuth 2.1.
 
 ```
 Claude ──OAuth──▶ mcp-gate (Cloudflare Worker) ──API key akun A──▶ Buffer
-                                             └──API key akun B──▶ Buffer
+                                             ├──API key akun B──▶ Buffer
+                                             └──API key Tebar──▶ Tebar ──▶ workspace 1, 2, 3…
 ```
 
 ## Tool yang tersedia
@@ -20,14 +22,45 @@ Claude ──OAuth──▶ mcp-gate (Cloudflare Worker) ──API key akun A─
 | `buffer_edit_post` | tulis | Ubah postingan yang belum tayang |
 | `buffer_delete_post` | tulis | Hapus postingan |
 
-Setiap tool punya parameter `account` berisi label akun, misalnya `kawanceritamu` atau `esa_rijal`.
+Setiap tool Buffer punya parameter `account` berisi label akun, misalnya `kawanceritamu` atau `esa_rijal`.
+
+### Tebar
+
+| Tool | Izin | Fungsi |
+|---|---|---|
+| `tebar_list_connections` | baca | Daftar label koneksi (satu per API key Tebar) |
+| `tebar_list_workspaces` | baca | Daftar workspace di satu koneksi (butuh owner key) |
+| `tebar_list_accounts` | baca | Daftar akun sosmed di satu workspace beserta ID |
+| `tebar_list_posts` | baca | Daftar postingan, filter status/akun/rentang waktu |
+| `tebar_get_post` | baca | Detail postingan dan status/error per akun |
+| `tebar_create_post` | tulis | Buat postingan ke 1–10 akun: terjadwal atau langsung, gambar/video, utas, polling, opsi per platform |
+| `tebar_edit_post` | tulis | Ubah postingan yang belum tayang atau yang gagal; bisa tayangkan sekarang |
+| `tebar_cancel_post` | tulis | Batalkan postingan terjadwal |
+| `tebar_retry_post` | tulis | Kirim ulang ke akun yang gagal saja |
+
+Setiap tool Tebar punya dua parameter pemilih:
+- `connection`: label API key Tebar, misalnya `esarijal`. Boleh dikosongkan bila hanya ada satu.
+- `workspace`: ID, `external_id`, atau **nama** workspace, misalnya `Kawan Ceritamu`. Kosongkan untuk workspace default.
+
+Jadi ada dua cara memakai banyak workspace Tebar:
+1. **Satu owner key** (key yang dibuat dari menu akun, tidak terkunci ke satu workspace) bisa menjangkau semua
+   workspace di akun Tebar itu. Gerbang mengirim header `Tebar-Profile` sesuai `workspace` yang dipilih.
+2. **Beberapa key**: satu per akun Tebar, atau *profile key* yang terkunci di satu workspace. Masing-masing jadi
+   satu `connection`.
+
+Catatan Tebar: `tebar_create_post` wajib diberi `scheduled_at` atau `publish_now: true`, supaya tidak ada postingan
+yang tayang langsung tanpa sengaja. Postingan ke X memotong saldo Tebar (Rp400, Rp4.000 bila ada tautan).
 
 ## Yang kamu butuhkan
 
 - Akun Cloudflare (gratis) dan Node.js 22+ di komputermu.
-- Satu **API key Buffer per akun**: login ke tiap akun Buffer → Settings → API → buat key.
+- Untuk Buffer: satu **API key Buffer per akun**. Login ke tiap akun Buffer → Settings → API → buat key.
   Catatan: paket gratis Buffer memberi 1 API key, dan semua key serta koneksi MCP di satu organisasi berbagi kuota
   (150 request per 15 menit, 600 per hari).
+- Untuk Tebar: **API key Tebar** (`tb_live_...`). Di dashboard Tebar buka menu akun → API key → Buat API key.
+  Pilih **baca dan tulis** kalau mau memposting. Key dari menu akun adalah *owner key* yang bisa menjangkau semua
+  workspace; key dari menu **⋯** sebuah workspace terkunci di workspace itu. Semua key dan koneksi MCP di satu akun
+  Tebar berbagi kuota (60 request/menit + 5 per akun sosmed aktif, maksimal 600).
 
 ## Deploy (sekali saja)
 
@@ -56,6 +89,9 @@ npx wrangler secret put OWNER_PASSPHRASE
 # Satu per akun Buffer. Bagian setelah BUFFER_KEY_ menjadi label akun.
 npx wrangler secret put BUFFER_KEY_KAWANCERITAMU
 npx wrangler secret put BUFFER_KEY_ESARIJAL
+
+# Satu per API key Tebar. Bagian setelah TEBAR_KEY_ menjadi label koneksi.
+npx wrangler secret put TEBAR_KEY_ESARIJAL
 ```
 
 **4. Deploy ulang** supaya `PUBLIC_URL` terpakai:
@@ -83,12 +119,14 @@ Catatan:
   Client ID/Secret, aktifkan dengan var `ENABLE_DCR="true"`. Itu membuka endpoint `/oauth/register` ke publik,
   meski tetap dibatasi rate limit dan allowlist redirect.
 
-## Menambah akun Buffer baru
+## Menambah akun Buffer atau koneksi Tebar baru
 
 ```bash
 npx wrangler secret put BUFFER_KEY_NAMAAKUNBARU
+npx wrangler secret put TEBAR_KEY_NAMAKONEKSIBARU
 ```
-Tidak perlu deploy ulang dan tidak perlu menyambung ulang di Claude.
+Tidak perlu deploy ulang dan tidak perlu menyambung ulang di Claude. Workspace Tebar baru yang dibuat di dashboard
+langsung terjangkau oleh owner key tanpa mengubah apa pun di gerbang.
 
 ## Menambah layanan lain (Gmail, dll.)
 
@@ -102,7 +140,8 @@ Ringkasan kontrol ada di [SECURITY-DESIGN.md](SECURITY-DESIGN.md). Hal yang perl
 
 - **Passphrase = kunci semua akun.** Panjang, acak, dan jangan dipakai di tempat lain.
 - Beri izin **baca saja** kalau koneksi itu tidak perlu memposting.
-- Curiga key bocor? Buat ulang API key di Buffer, lalu `wrangler secret put` lagi.
+- Curiga key bocor? Buat ulang API key di Buffer atau cabut key di Tebar, lalu `wrangler secret put` lagi.
+- Owner key Tebar menjangkau semua workspace. Kalau satu koneksi cukup satu workspace, pakai profile key.
 - Mencabut semua koneksi: jalankan `/setup` lagi. Kalau passphrase yang bocor, ganti dulu `OWNER_PASSPHRASE`.
 
 ## Pengembangan

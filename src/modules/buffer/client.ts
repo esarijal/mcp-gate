@@ -81,15 +81,4 @@ export function unwrapMutation<T extends Record<string, unknown>>(payload: T | u
   return payload;
 }
 
-/** Ubah waktu ISO 8601 (boleh dengan offset, mis. +07:00) menjadi UTC seperti yang diminta Buffer. */
-export function toUtcIso(value: unknown, field = "dueAt"): string {
-  const s = String(value);
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s) || !/(Z|[+-]\d{2}:?\d{2})$/.test(s)) {
-    throw new UserError(
-      `${field} harus format ISO 8601 lengkap dengan zona waktu, contoh 2026-11-05T19:30:00+07:00.`,
-    );
-  }
-  const d = new Date(s);
-  if (Number.isNaN(d.getTime())) throw new UserError(`${field} tidak valid: ${s}`);
-  return d.toISOString();
-}
+export { toUtcIso } from "../../core/time.ts";

@@ -2,7 +2,7 @@
   "name": "mcp-gate",
   "version": "0.1.0",
   "private": true,
-  "description": "Satu gerbang MCP untuk banyak akun (Buffer dulu, layanan lain menyusul). Berjalan di Cloudflare Workers.",
+  "description": "Satu gerbang MCP untuk banyak akun Buffer dan Tebar (multi-workspace). Berjalan di Cloudflare Workers.",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",

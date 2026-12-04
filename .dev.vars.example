@@ -9,3 +9,6 @@ OWNER_PASSPHRASE=ganti-dengan-hasil-openssl-rand-base64-33
 # Satu variabel per akun Buffer. Bagian setelah BUFFER_KEY_ menjadi label akun (huruf kecil).
 BUFFER_KEY_KAWANCERITAMU=api-key-buffer-akun-pertama
 BUFFER_KEY_ESARIJAL=api-key-buffer-akun-kedua
+
+# Satu variabel per API key Tebar. Bagian setelah TEBAR_KEY_ menjadi label koneksi (huruf kecil).
+TEBAR_KEY_ESARIJAL=tb_live_api-key-tebar
