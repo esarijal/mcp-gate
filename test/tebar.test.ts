@@ -245,6 +245,7 @@ test("error Tebar diterjemahkan dengan pesan aman", async () => {
     [Response.json({ error: { code: "post_not_editable", message: "Sudah mulai terbit" } }, { status: 409 }), /post_not_editable/],
     [Response.json({ error: { code: "invalid_options", message: "x", details: { thread_part: 3 } } }, { status: 400 }), /utas ke-3/],
     [new Response("<html>bad gateway</html>", { status: 502 }), /HTTP 502/],
+    [new Response("", { status: 302, headers: { location: "https://evil.example/" } }), /redirect/],
   ];
   for (const [res, re] of cases) {
     const m = mockFetch(() => res);
@@ -261,6 +262,21 @@ test("error Tebar diterjemahkan dengan pesan aman", async () => {
     await assert.rejects(tebarApi("tb_live_x", { path: "/v1/me" }), (e: Error) => !e.message.includes("internal-secret-detail"));
   } finally {
     m.restore();
+  }
+});
+
+test("klien Tebar memakai redirect manual (Workers menolak redirect: error)", async () => {
+  let mode: RequestRedirect | undefined;
+  const orig = globalThis.fetch;
+  globalThis.fetch = (async (_u: string, init: RequestInit) => {
+    mode = init.redirect;
+    return Response.json({ data: [] });
+  }) as typeof fetch;
+  try {
+    await tebarApi("tb_live_x", { path: "/v1/accounts" });
+    assert.equal(mode, "manual");
+  } finally {
+    globalThis.fetch = orig;
   }
 });
 

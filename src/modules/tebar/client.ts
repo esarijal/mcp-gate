@@ -50,11 +50,17 @@ export async function tebarApi<T = Record<string, unknown>>(apiKey: string, req:
       headers,
       ...(req.body !== undefined ? { body: JSON.stringify(req.body) } : {}),
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      redirect: "error",
+      // Workers tidak mendukung redirect "error"; pakai "manual" lalu tolak 3xx di bawah
+      // supaya API key tidak pernah ikut terkirim ke host lain.
+      redirect: "manual",
     });
   } catch (err) {
     const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
     throw new UserError(timedOut ? "Tebar tidak merespons (timeout). Coba lagi." : "Tidak bisa menghubungi Tebar.");
+  }
+
+  if (res.status >= 300 && res.status < 400) {
+    throw new UserError(`Tebar membalas dengan redirect (HTTP ${res.status}) yang tidak diikuti.`);
   }
 
   let body: unknown = null;

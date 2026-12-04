@@ -1,7 +1,7 @@
 {
   // Konfigurasi Cloudflare Workers untuk mcp-gate.
   // Rahasia TIDAK ditulis di sini. Isi dengan: npx wrangler secret put NAMA_SECRET
-  //   OWNER_PASSPHRASE, BUFFER_KEY_<LABEL> (satu per akun), TEBAR_KEY_<LABEL> (satu per API key Tebar)
+  //   OWNER_PASSPHRASE, BUFFER_KEY_<LABEL> (satu per akun)
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mcp-gate",
   "main": "src/index.ts",
