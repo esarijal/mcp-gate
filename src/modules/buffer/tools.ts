@@ -1,6 +1,7 @@
 import { UserError, ok, type Env, type JsonSchema, type Tool } from "../../core/types.ts";
 import { listAccounts, resolveApiKey } from "./accounts.ts";
-import { bufferGraphQL, toUtcIso, unwrapMutation } from "./client.ts";
+import { bufferGraphQL, unwrapMutation } from "./client.ts";
+import { futureUtc } from "../../core/time.ts";
 
 // ---------------------------------------------------------------------------
 // Skema argumen bersama
@@ -112,14 +113,6 @@ function buildAssets(images: unknown, video: unknown): Record<string, unknown>[]
   if (video) return [{ video: { url: video } }];
   if (imageList.length) return imageList.map((url) => ({ image: { url } }));
   return undefined;
-}
-
-function futureUtc(value: unknown): string {
-  const iso = toUtcIso(value);
-  if (new Date(iso).getTime() <= Date.now() + 60_000) {
-    throw new UserError("dueAt harus minimal 1 menit di masa depan.");
-  }
-  return iso;
 }
 
 const withAccount = (label: string, data: unknown) => ({ account: label, ...((data as object) ?? {}) });
