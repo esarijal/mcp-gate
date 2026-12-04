@@ -10,6 +10,22 @@ Claude ──OAuth──▶ mcp-gate (Cloudflare Worker) ──API key akun A─
                                              └──API key Tebar──▶ Tebar ──▶ workspace 1, 2, 3…
 ```
 
+> **Penting sebelum memakai**
+>
+> - **Proyek independen.** mcp-gate tidak dibuat, didukung, atau berafiliasi dengan Buffer maupun Tebar. Nama
+>   keduanya dipakai hanya untuk menjelaskan layanan yang disambungkan. Buffer dan Tebar sama-sama punya MCP resmi;
+>   pakai itu kalau kamu tidak butuh banyak akun dalam satu konektor.
+> - **Deploy sendiri, pakai key sendiri.** Yang dibagikan di sini hanya kodenya. Jangan menyambung ke gerbang milik
+>   orang lain, dan jangan membuka gerbangmu untuk orang lain: Buffer dan Tebar sama-sama melarang membagikan API key
+>   atau akses akun. Kalau kamu mengelola akun klien, pakai key milik klien itu dengan izin mereka, dan jaga datanya
+>   tetap terpisah.
+> - **Aksi lewat gerbang ini adalah aksimu.** Postingan, suntingan, dan penghapusan yang dijalankan asisten AI lewat
+>   gerbang ini dihitung sebagai tindakan pemilik key. Periksa isi dan akun tujuan sebelum menyetujui.
+> - **Ikuti batas pemakaian.** Akses API tergantung paket Buffer/Tebar masing-masing, dan semuanya dibatasi rate limit.
+>   Fitur banyak akun ditujukan untuk akun-akun yang sah, bukan untuk menggandakan kuota.
+> - Patuhi juga [Ketentuan Buffer](https://buffer.com/terms) dan [Ketentuan Tebar](https://tebar.app/terms). Keduanya
+>   bisa berubah, dan endpoint API bisa berubah sehingga gerbang ini perlu disesuaikan.
+
 ## Tool yang tersedia
 
 | Tool | Izin | Fungsi |
